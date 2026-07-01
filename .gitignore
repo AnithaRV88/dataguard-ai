@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+
+# Environment variables
+.env
+
+# Database and simulated data
+data/
+*.duckdb
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
