@@ -19,6 +19,12 @@ from agent import run_health_check
 
 st.set_page_config(page_title="DataGuard AI", page_icon="🛡️", layout="wide")
 
+# Ensure tables exist on every fresh app load (e.g. first visit on Streamlit
+# Cloud, where there's no pre-existing .duckdb file). This is safe to call
+# every time - it only creates tables if they're missing, it doesn't wipe
+# existing data.
+data_sim.init_db(reset=False)
+
 st.title("🛡️ DataGuard AI")
 st.caption("An autonomous agent that monitors, diagnoses, and repairs data pipeline incidents.")
 
@@ -62,13 +68,13 @@ with col1:
 
 with col2:
     st.subheader("🗄️ Quarantine")
+    con = data_sim.get_conn()
     try:
-        con = data_sim.get_conn()
         q_count = con.execute("SELECT COUNT(*) FROM orders_quarantine").fetchone()[0]
-        con.close()
+        st.metric("Rows currently quarantined", q_count)
     except Exception:
         q_count = 0
-    st.metric("Rows currently quarantined", q_count)
+    con.close()
 
 st.divider()
 
@@ -106,7 +112,12 @@ st.divider()
 
 # ---- Incident history (agent's memory / audit trail) ----
 st.subheader("📋 Incident History (Agent Memory)")
-incidents = tools.get_incident_history()
+try:
+    incidents = tools.get_incident_history()
+except Exception as e:
+    incidents = []
+    st.warning(f"Could not load incident history yet: {e}")
+
 if incidents:
     st.dataframe(incidents, use_container_width=True)
 else:
